@@ -1,0 +1,1586 @@
+
+
+local var1 = loadstring("local Players = game:GetService(\"Players\")\nlocal ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal Workspace = game:GetService(\"Workspace\")\n\nlocal LocalPlayer = Players.LocalPlayer\nlocal PlayerGui = LocalPlayer:WaitForChild(\"PlayerGui\")\n\nlocal ScreenGui = Instance.new(\"ScreenGui\")\nScreenGui.ResetOnSpawn = false\nScreenGui.Parent = PlayerGui\n\nlocal MainFrame = Instance.new(\"Frame\")\nMainFrame.Size = UDim2.new(0, 260, 0, 260)\nMainFrame.Position = UDim2.new(0.5, -130, 0.5, -130)\nMainFrame.BackgroundColor3 = Color3.fromRGB(18,18,26)\nMainFrame.BorderSizePixel = 0\nMainFrame.Parent = ScreenGui\nMainFrame.Draggable = true\nMainFrame.Active = true\nInstance.new(\"UICorner\", MainFrame).CornerRadius = UDim.new(0,12)\n\nlocal Title = Instance.new(\"TextLabel\")\nTitle.Size = UDim2.new(1,0,0,32)\nTitle.BackgroundTransparency = 1\nTitle.Font = Enum.Font.GothamBold\nTitle.Text = \"PHANTOM DNS\"\nTitle.TextSize = 17\nTitle.TextColor3 = Color3.fromRGB(200,205,255)\nTitle.TextScaled = true\nTitle.Parent = MainFrame\n\nlocal Content = Instance.new(\"Frame\")\nContent.Size = UDim2.new(1,0,1,-32)\nContent.Position = UDim2.new(0,0,0,32)\nContent.BackgroundTransparency = 1\nContent.Parent = MainFrame\n\nlocal Layout = Instance.new(\"UIListLayout\")\nLayout.Padding = UDim.new(0,6)\nLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center\nLayout.Parent = Content\n\nlocal CoinAmount = 300\nlocal CoinsEnabled = false\nlocal CoinsThread\nlocal ReceiveCoin\nlocal PassengerValues\n\nlocal function InitializeCoins()\n    local Remotes = ReplicatedStorage:WaitForChild(\"Remotes\")\n    ReceiveCoin = Remotes:WaitForChild(\"RecieveCoin\")\n    local Jeepnies = Workspace:WaitForChild(\"Jeepnies\")\n    local Jeepney = Jeepnies:WaitForChild(LocalPlayer.Name)\n    PassengerValues = Jeepney:WaitForChild(\"PassengerValues\")\nend\n\nlocal function CreateToggleButton(Text, Callback)\n    local Button = Instance.new(\"TextButton\")\n    Button.Size = UDim2.new(0.9,0,0,36)\n    Button.BackgroundColor3 = Color3.fromRGB(60,60,70)\n    Button.Text = Text..\" : OFF\"\n    Button.Font = Enum.Font.GothamBold\n    Button.TextSize = 15\n    Button.TextColor3 = Color3.new(1,1,1)\n    Button.TextScaled = true\n    Button.Parent = Content\n    Instance.new(\"UICorner\", Button).CornerRadius = UDim.new(0,8)\n\n    local State = false\n\n    Button.MouseButton1Click:Connect(function()\n        State = not State\n        Button.Text = Text .. (State and \" : ON\" or \" : OFF\")\n        Button.BackgroundColor3 = State and Color3.fromRGB(80,200,120) or Color3.fromRGB(60,60,70)\n        Callback(State)\n    end)\nend\n\nCreateToggleButton(\"Coins Farm\", function(State)\n    CoinsEnabled = State\n    if State then\n        InitializeCoins()\n        CoinsThread = task.spawn(function()\n            while CoinsEnabled do\n                ReceiveCoin:FireServer({\n                    PassengerValues = PassengerValues,\n                    Password = 838875481,\n                    Main = true,\n                    Value = CoinAmount\n                })\n                task.wait(0.01)\n            end\n        end)\n    end\nend)\n\nlocal settings = {repeatamount = 55, exceptions = {\"SayMessageRequest\"}}\nlocal ExperienceEnabled = false\n\nlocal mt = getrawmetatable(game)\nlocal old = mt.__namecall\nsetreadonly(mt, false)\n\nmt.__namecall = function(uh, ...)\n    local args = {...}\n    local method = getnamecallmethod()\n\n    for _, v in pairs(settings.exceptions) do\n        if uh.Name == v then\n            return old(uh, ...)\n        end\n    end\n\n    if ExperienceEnabled and (method == \"FireServer\" or method == \"InvokeServer\") then\n        for i = 1, settings.repeatamount do\n            old(uh, unpack(args))\n        end\n    end\n\n    return old(uh, unpack(args))\nend\n\nsetreadonly(mt, true)\n\nCreateToggleButton(\"100x Exp\", function(State)\n    ExperienceEnabled = State\nend)\n\nlocal ExpTextbox = Instance.new(\"TextBox\")\nExpTextbox.Size = UDim2.new(0.9,0,0,32)\nExpTextbox.BackgroundColor3 = Color3.fromRGB(30,30,40)\nExpTextbox.Text = tostring(settings.repeatamount)\nExpTextbox.Font = Enum.Font.Gotham\nExpTextbox.TextSize = 15\nExpTextbox.TextColor3 = Color3.new(1,1,1)\nExpTextbox.ClearTextOnFocus = false\nExpTextbox.PlaceholderText = \"Repeat Amount 1-1000\"\nExpTextbox.TextScaled = true\nExpTextbox.Parent = Content\nInstance.new(\"UICorner\", ExpTextbox).CornerRadius = UDim.new(0,6)\n\nExpTextbox.FocusLost:Connect(function()\n    local Number = tonumber(ExpTextbox.Text)\n    if Number then\n        settings.repeatamount = math.clamp(Number,1,1000)\n        ExpTextbox.Text = tostring(settings.repeatamount)\n    else\n        ExpTextbox.Text = tostring(settings.repeatamount)\n    end\nend)\n\nlocal TeleportFrame = Instance.new(\"Frame\")\nTeleportFrame.Size = UDim2.new(0.9,0,0,36)\nTeleportFrame.BackgroundTransparency = 1\nTeleportFrame.Parent = Content\nlocal TeleportLayout = Instance.new(\"UIListLayout\")\nTeleportLayout.FillDirection = Enum.FillDirection.Horizontal\nTeleportLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center\nTeleportLayout.SortOrder = Enum.SortOrder.LayoutOrder\nTeleportLayout.Padding = UDim.new(0,6)\nTeleportLayout.Parent = TeleportFrame\n\nlocal function CreateTeleportButton(Text, TargetCFrame)\n    local Button = Instance.new(\"TextButton\")\n    Button.Size = UDim2.new(0.48,0,1,0)\n    Button.BackgroundColor3 = Color3.fromRGB(65,70,255)\n    Button.Text = Text\n    Button.Font = Enum.Font.GothamBold\n    Button.TextSize = 15\n    Button.TextColor3 = Color3.new(1,1,1)\n    Button.TextScaled = true\n    Button.Parent = TeleportFrame\n    Instance.new(\"UICorner\", Button).CornerRadius = UDim.new(0,8)\n\n    Button.MouseButton1Click:Connect(function()\n        local Jeepnies = Workspace:FindFirstChild(\"Jeepnies\")\n        local Jeepney = Jeepnies and Jeepnies:FindFirstChild(LocalPlayer.Name)\n\n        local Pos = TargetCFrame.Position\n        local _, Yaw, _ = TargetCFrame:ToEulerAnglesYXZ()\n        local FlatCFrame = CFrame.new(Pos) * CFrame.Angles(0,Yaw,0)\n\n        if Jeepney then\n            Jeepney:PivotTo(FlatCFrame)\n        else\n            LocalPlayer.Character:PivotTo(FlatCFrame)\n        end\n    end)\nend\n\nCreateTeleportButton(\"Tp to Guiginto Terminal\", CFrame.new(-137.74,19,-3010.95))\nCreateTeleportButton(\"Tp to Guiginto Droppoint\", CFrame.new(1056.62,19,3241.82))");
+assert(var1, nil)
+local Loaded_Func = var1(nil);
+local Players = game:GetService("Players");
+local ReplicatedStorage = game:GetService("ReplicatedStorage");
+local Workspace = game:GetService("Workspace");
+local LocalPlayer = Players.LocalPlayer;
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui");
+local ScreenGui = Instance.new("ScreenGui");
+ScreenGui.ResetOnSpawn = false;
+ScreenGui.Parent = PlayerGui;
+local Frame = Instance.new("Frame");
+local UDim2_New = UDim2.new;
+local UDim2_Value = UDim2_New(0, 260, 0, 260);
+Frame.Size = UDim2_Value;
+local UDim2_Value_2 = UDim2_New(0.5, -130, 0.5, -130);
+Frame.Position = UDim2_Value_2;
+local Color3_FromRGB = Color3.fromRGB;
+local Color3_Value = Color3_FromRGB(18, 18, 26);
+Frame.BackgroundColor3 = Color3_Value;
+Frame.BorderSizePixel = 0;
+Frame.Parent = ScreenGui;
+Frame.Draggable = true;
+Frame.Active = true;
+local UICorner = Instance.new("UICorner");
+UICorner.Parent = Frame;
+local UDim_New = UDim.new;
+local UDim_Value = UDim_New(0, 12);
+UICorner.CornerRadius = UDim_Value;
+local TextLabel = Instance.new("TextLabel");
+local UDim2_Value_3 = UDim2_New(1, 0, 0, 32);
+TextLabel.Size = UDim2_Value_3;
+TextLabel.BackgroundTransparency = 1;
+local Enum_Font = Enum.Font;
+local GothamBold = Enum_Font.GothamBold;
+TextLabel.Font = GothamBold;
+TextLabel.Text = "PHANTOM DNS";
+TextLabel.TextSize = 17;
+local Color3_Value_2 = Color3_FromRGB(200, 205, 255);
+TextLabel.TextColor3 = Color3_Value_2;
+TextLabel.TextScaled = true;
+TextLabel.Parent = Frame;
+local Frame_2 = Instance.new("Frame");
+local UDim2_Value_4 = UDim2_New(1, 0, 1, -32);
+Frame_2.Size = UDim2_Value_4;
+local UDim2_Value_5 = UDim2_New(0, 0, 0, 32);
+Frame_2.Position = UDim2_Value_5;
+Frame_2.BackgroundTransparency = 1;
+Frame_2.Parent = Frame;
+local UIListLayout = Instance.new("UIListLayout");
+local UDim_Value_2 = UDim_New(0, 6);
+UIListLayout.Padding = UDim_Value_2;
+local Enum_HorizontalAlignment = Enum.HorizontalAlignment;
+local Center = Enum_HorizontalAlignment.Center;
+UIListLayout.HorizontalAlignment = Center;
+UIListLayout.Parent = Frame_2;
+local TextButton = Instance.new("TextButton");
+local UDim2_Value_6 = UDim2_New(0.9, 0, 0, 36);
+TextButton.Size = UDim2_Value_6;
+local Color3_Value_3 = Color3_FromRGB(60, 60, 70);
+TextButton.BackgroundColor3 = Color3_Value_3;
+TextButton.Text = "Coins Farm : OFF";
+local GothamBold_2 = Enum_Font.GothamBold;
+TextButton.Font = GothamBold_2;
+TextButton.TextSize = 15;
+local Color3_New = Color3.new;
+local Color3_Value_4 = Color3_New(1, 1, 1);
+TextButton.TextColor3 = Color3_Value_4;
+TextButton.TextScaled = true;
+TextButton.Parent = Frame_2;
+local UICorner_2 = Instance.new("UICorner");
+UICorner_2.Parent = TextButton;
+local UDim_Value_3 = UDim_New(0, 8);
+UICorner_2.CornerRadius = UDim_Value_3;
+local Connection;
+Connection = TextButton.MouseButton1Click:Connect(function()
+    TextButton.Text = "Coins Farm : ON";
+    local Color3_Value_13 = Color3_FromRGB(80, 200, 120);
+    TextButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120);
+    local Remotes = ReplicatedStorage:WaitForChild("Remotes");
+    local WaitForChild = Remotes.WaitForChild;
+    local RecieveCoin = Remotes:WaitForChild("RecieveCoin");
+    local Jeepnies = workspace:WaitForChild("Jeepnies");
+    local Name = LocalPlayer.Name;
+    local WaitForChild_2 = Jeepnies.WaitForChild;
+    local WaitForChild_3 = Jeepnies:WaitForChild(Name);
+    local WaitForChild_4 = WaitForChild_3.WaitForChild;
+    local PassengerValues = WaitForChild_3:WaitForChild("PassengerValues");
+    local Spawned = task.spawn(function()
+        local FireServer = RecieveCoin.FireServer;
+        local FireServer_2 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For = task.wait(0.01);
+        local FireServer_3 = RecieveCoin.FireServer;
+        local FireServer_4 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_2 = task.wait(0.01);
+        local FireServer_5 = RecieveCoin.FireServer;
+        local FireServer_6 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_3 = task.wait(0.01);
+        local FireServer_7 = RecieveCoin.FireServer;
+        local FireServer_8 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_4 = task.wait(0.01);
+        local FireServer_9 = RecieveCoin.FireServer;
+        local FireServer_10 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_5 = task.wait(0.01);
+        local FireServer_11 = RecieveCoin.FireServer;
+        local FireServer_12 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_6 = task.wait(0.01);
+        local FireServer_13 = RecieveCoin.FireServer;
+        local FireServer_14 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_7 = task.wait(0.01);
+        local FireServer_15 = RecieveCoin.FireServer;
+        local FireServer_16 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_8 = task.wait(0.01);
+        local FireServer_17 = RecieveCoin.FireServer;
+        local FireServer_18 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_9 = task.wait(0.01);
+        local FireServer_19 = RecieveCoin.FireServer;
+        local FireServer_20 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_10 = task.wait(0.01);
+        local FireServer_21 = RecieveCoin.FireServer;
+        local FireServer_22 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_11 = task.wait(0.01);
+        local FireServer_23 = RecieveCoin.FireServer;
+        local FireServer_24 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_12 = task.wait(0.01);
+        local FireServer_25 = RecieveCoin.FireServer;
+        local FireServer_26 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_13 = task.wait(0.01);
+        local FireServer_27 = RecieveCoin.FireServer;
+        local FireServer_28 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_14 = task.wait(0.01);
+        local FireServer_29 = RecieveCoin.FireServer;
+        local FireServer_30 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_15 = task.wait(0.01);
+        local FireServer_31 = RecieveCoin.FireServer;
+        local FireServer_32 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_16 = task.wait(0.01);
+        local FireServer_33 = RecieveCoin.FireServer;
+        local FireServer_34 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_17 = task.wait(0.01);
+        local FireServer_35 = RecieveCoin.FireServer;
+        local FireServer_36 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_18 = task.wait(0.01);
+        local FireServer_37 = RecieveCoin.FireServer;
+        local FireServer_38 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_19 = task.wait(0.01);
+        local FireServer_39 = RecieveCoin.FireServer;
+        local FireServer_40 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_20 = task.wait(0.01);
+        local FireServer_41 = RecieveCoin.FireServer;
+        local FireServer_42 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_21 = task.wait(0.01);
+        local FireServer_43 = RecieveCoin.FireServer;
+        local FireServer_44 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_22 = task.wait(0.01);
+        local FireServer_45 = RecieveCoin.FireServer;
+        local FireServer_46 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_23 = task.wait(0.01);
+        local FireServer_47 = RecieveCoin.FireServer;
+        local FireServer_48 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_24 = task.wait(0.01);
+        local FireServer_49 = RecieveCoin.FireServer;
+        local FireServer_50 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_25 = task.wait(0.01);
+        local FireServer_51 = RecieveCoin.FireServer;
+        local FireServer_52 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_26 = task.wait(0.01);
+        local FireServer_53 = RecieveCoin.FireServer;
+        local FireServer_54 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_27 = task.wait(0.01);
+        local FireServer_55 = RecieveCoin.FireServer;
+        local FireServer_56 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_28 = task.wait(0.01);
+        local FireServer_57 = RecieveCoin.FireServer;
+        local FireServer_58 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_29 = task.wait(0.01);
+        local FireServer_59 = RecieveCoin.FireServer;
+        local FireServer_60 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_30 = task.wait(0.01);
+        local FireServer_61 = RecieveCoin.FireServer;
+        local FireServer_62 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_31 = task.wait(0.01);
+        local FireServer_63 = RecieveCoin.FireServer;
+        local FireServer_64 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_32 = task.wait(0.01);
+        local FireServer_65 = RecieveCoin.FireServer;
+        local FireServer_66 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_33 = task.wait(0.01);
+        local FireServer_67 = RecieveCoin.FireServer;
+        local FireServer_68 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_34 = task.wait(0.01);
+        local FireServer_69 = RecieveCoin.FireServer;
+        local FireServer_70 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_35 = task.wait(0.01);
+        local FireServer_71 = RecieveCoin.FireServer;
+        local FireServer_72 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_36 = task.wait(0.01);
+        local FireServer_73 = RecieveCoin.FireServer;
+        local FireServer_74 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_37 = task.wait(0.01);
+        local FireServer_75 = RecieveCoin.FireServer;
+        local FireServer_76 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_38 = task.wait(0.01);
+        local FireServer_77 = RecieveCoin.FireServer;
+        local FireServer_78 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_39 = task.wait(0.01);
+        local FireServer_79 = RecieveCoin.FireServer;
+        local FireServer_80 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_40 = task.wait(0.01);
+        local FireServer_81 = RecieveCoin.FireServer;
+        local FireServer_82 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_41 = task.wait(0.01);
+        local FireServer_83 = RecieveCoin.FireServer;
+        local FireServer_84 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_42 = task.wait(0.01);
+        local FireServer_85 = RecieveCoin.FireServer;
+        local FireServer_86 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_43 = task.wait(0.01);
+        local FireServer_87 = RecieveCoin.FireServer;
+        local FireServer_88 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_44 = task.wait(0.01);
+        local FireServer_89 = RecieveCoin.FireServer;
+        local FireServer_90 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_45 = task.wait(0.01);
+        local FireServer_91 = RecieveCoin.FireServer;
+        local FireServer_92 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_46 = task.wait(0.01);
+        local FireServer_93 = RecieveCoin.FireServer;
+        local FireServer_94 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_47 = task.wait(0.01);
+        local FireServer_95 = RecieveCoin.FireServer;
+        local FireServer_96 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_48 = task.wait(0.01);
+        local FireServer_97 = RecieveCoin.FireServer;
+        local FireServer_98 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_49 = task.wait(0.01);
+        local FireServer_99 = RecieveCoin.FireServer;
+        local FireServer_100 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_50 = task.wait(0.01);
+        local FireServer_101 = RecieveCoin.FireServer;
+        local FireServer_102 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_51 = task.wait(0.01);
+        local FireServer_103 = RecieveCoin.FireServer;
+        local FireServer_104 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_52 = task.wait(0.01);
+        local FireServer_105 = RecieveCoin.FireServer;
+        local FireServer_106 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_53 = task.wait(0.01);
+        local FireServer_107 = RecieveCoin.FireServer;
+        local FireServer_108 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_54 = task.wait(0.01);
+        local FireServer_109 = RecieveCoin.FireServer;
+        local FireServer_110 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_55 = task.wait(0.01);
+        local FireServer_111 = RecieveCoin.FireServer;
+        local FireServer_112 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_56 = task.wait(0.01);
+        local FireServer_113 = RecieveCoin.FireServer;
+        local FireServer_114 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_57 = task.wait(0.01);
+        local FireServer_115 = RecieveCoin.FireServer;
+        local FireServer_116 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_58 = task.wait(0.01);
+        local FireServer_117 = RecieveCoin.FireServer;
+        local FireServer_118 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_59 = task.wait(0.01);
+        local FireServer_119 = RecieveCoin.FireServer;
+        local FireServer_120 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_60 = task.wait(0.01);
+        local FireServer_121 = RecieveCoin.FireServer;
+        local FireServer_122 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_61 = task.wait(0.01);
+        local FireServer_123 = RecieveCoin.FireServer;
+        local FireServer_124 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_62 = task.wait(0.01);
+        local FireServer_125 = RecieveCoin.FireServer;
+        local FireServer_126 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_63 = task.wait(0.01);
+        local FireServer_127 = RecieveCoin.FireServer;
+        local FireServer_128 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_64 = task.wait(0.01);
+        local FireServer_129 = RecieveCoin.FireServer;
+        local FireServer_130 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_65 = task.wait(0.01);
+        local FireServer_131 = RecieveCoin.FireServer;
+        local FireServer_132 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_66 = task.wait(0.01);
+        local FireServer_133 = RecieveCoin.FireServer;
+        local FireServer_134 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_67 = task.wait(0.01);
+        local FireServer_135 = RecieveCoin.FireServer;
+        local FireServer_136 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_68 = task.wait(0.01);
+        local FireServer_137 = RecieveCoin.FireServer;
+        local FireServer_138 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_69 = task.wait(0.01);
+        local FireServer_139 = RecieveCoin.FireServer;
+        local FireServer_140 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_70 = task.wait(0.01);
+        local FireServer_141 = RecieveCoin.FireServer;
+        local FireServer_142 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_71 = task.wait(0.01);
+        local FireServer_143 = RecieveCoin.FireServer;
+        local FireServer_144 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_72 = task.wait(0.01);
+        local FireServer_145 = RecieveCoin.FireServer;
+        local FireServer_146 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_73 = task.wait(0.01);
+        local FireServer_147 = RecieveCoin.FireServer;
+        local FireServer_148 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_74 = task.wait(0.01);
+        local FireServer_149 = RecieveCoin.FireServer;
+        local FireServer_150 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_75 = task.wait(0.01);
+        local FireServer_151 = RecieveCoin.FireServer;
+        local FireServer_152 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_76 = task.wait(0.01);
+        local FireServer_153 = RecieveCoin.FireServer;
+        local FireServer_154 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_77 = task.wait(0.01);
+        local FireServer_155 = RecieveCoin.FireServer;
+        local FireServer_156 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_78 = task.wait(0.01);
+        local FireServer_157 = RecieveCoin.FireServer;
+        local FireServer_158 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_79 = task.wait(0.01);
+        local FireServer_159 = RecieveCoin.FireServer;
+        local FireServer_160 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_80 = task.wait(0.01);
+        local FireServer_161 = RecieveCoin.FireServer;
+        local FireServer_162 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_81 = task.wait(0.01);
+        local FireServer_163 = RecieveCoin.FireServer;
+        local FireServer_164 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_82 = task.wait(0.01);
+        local FireServer_165 = RecieveCoin.FireServer;
+        local FireServer_166 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_83 = task.wait(0.01);
+        local FireServer_167 = RecieveCoin.FireServer;
+        local FireServer_168 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_84 = task.wait(0.01);
+        local FireServer_169 = RecieveCoin.FireServer;
+        local FireServer_170 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_85 = task.wait(0.01);
+        local FireServer_171 = RecieveCoin.FireServer;
+        local FireServer_172 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_86 = task.wait(0.01);
+        local FireServer_173 = RecieveCoin.FireServer;
+        local FireServer_174 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_87 = task.wait(0.01);
+        local FireServer_175 = RecieveCoin.FireServer;
+        local FireServer_176 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_88 = task.wait(0.01);
+        local FireServer_177 = RecieveCoin.FireServer;
+        local FireServer_178 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_89 = task.wait(0.01);
+        local FireServer_179 = RecieveCoin.FireServer;
+        local FireServer_180 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_90 = task.wait(0.01);
+        local FireServer_181 = RecieveCoin.FireServer;
+        local FireServer_182 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_91 = task.wait(0.01);
+        local FireServer_183 = RecieveCoin.FireServer;
+        local FireServer_184 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_92 = task.wait(0.01);
+        local FireServer_185 = RecieveCoin.FireServer;
+        local FireServer_186 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_93 = task.wait(0.01);
+        local FireServer_187 = RecieveCoin.FireServer;
+        local FireServer_188 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_94 = task.wait(0.01);
+        local FireServer_189 = RecieveCoin.FireServer;
+        local FireServer_190 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_95 = task.wait(0.01);
+        local FireServer_191 = RecieveCoin.FireServer;
+        local FireServer_192 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_96 = task.wait(0.01);
+        local FireServer_193 = RecieveCoin.FireServer;
+        local FireServer_194 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_97 = task.wait(0.01);
+        local FireServer_195 = RecieveCoin.FireServer;
+        local FireServer_196 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_98 = task.wait(0.01);
+        local FireServer_197 = RecieveCoin.FireServer;
+        local FireServer_198 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_99 = task.wait(0.01);
+        local FireServer_199 = RecieveCoin.FireServer;
+        local FireServer_200 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_100 = task.wait(0.01);
+        local FireServer_201 = RecieveCoin.FireServer;
+        local FireServer_202 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_101 = task.wait(0.01);
+        local FireServer_203 = RecieveCoin.FireServer;
+        local FireServer_204 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_102 = task.wait(0.01);
+        local FireServer_205 = RecieveCoin.FireServer;
+        local FireServer_206 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_103 = task.wait(0.01);
+        local FireServer_207 = RecieveCoin.FireServer;
+        local FireServer_208 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_104 = task.wait(0.01);
+        local FireServer_209 = RecieveCoin.FireServer;
+        local FireServer_210 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_105 = task.wait(0.01);
+        local FireServer_211 = RecieveCoin.FireServer;
+        local FireServer_212 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_106 = task.wait(0.01);
+        local FireServer_213 = RecieveCoin.FireServer;
+        local FireServer_214 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_107 = task.wait(0.01);
+        local FireServer_215 = RecieveCoin.FireServer;
+        local FireServer_216 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_108 = task.wait(0.01);
+        local FireServer_217 = RecieveCoin.FireServer;
+        local FireServer_218 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_109 = task.wait(0.01);
+        local FireServer_219 = RecieveCoin.FireServer;
+        local FireServer_220 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_110 = task.wait(0.01);
+        local FireServer_221 = RecieveCoin.FireServer;
+        local FireServer_222 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_111 = task.wait(0.01);
+        local FireServer_223 = RecieveCoin.FireServer;
+        local FireServer_224 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_112 = task.wait(0.01);
+        local FireServer_225 = RecieveCoin.FireServer;
+        local FireServer_226 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_113 = task.wait(0.01);
+        local FireServer_227 = RecieveCoin.FireServer;
+        local FireServer_228 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_114 = task.wait(0.01);
+        local FireServer_229 = RecieveCoin.FireServer;
+        local FireServer_230 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_115 = task.wait(0.01);
+        local FireServer_231 = RecieveCoin.FireServer;
+        local FireServer_232 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_116 = task.wait(0.01);
+        local FireServer_233 = RecieveCoin.FireServer;
+        local FireServer_234 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_117 = task.wait(0.01);
+        local FireServer_235 = RecieveCoin.FireServer;
+        local FireServer_236 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_118 = task.wait(0.01);
+        local FireServer_237 = RecieveCoin.FireServer;
+        local FireServer_238 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_119 = task.wait(0.01);
+        local FireServer_239 = RecieveCoin.FireServer;
+        local FireServer_240 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_120 = task.wait(0.01);
+        local FireServer_241 = RecieveCoin.FireServer;
+        local FireServer_242 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_121 = task.wait(0.01);
+        local FireServer_243 = RecieveCoin.FireServer;
+        local FireServer_244 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_122 = task.wait(0.01);
+        local FireServer_245 = RecieveCoin.FireServer;
+        local FireServer_246 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_123 = task.wait(0.01);
+        local FireServer_247 = RecieveCoin.FireServer;
+        local FireServer_248 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_124 = task.wait(0.01);
+        local FireServer_249 = RecieveCoin.FireServer;
+        local FireServer_250 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_125 = task.wait(0.01);
+        local FireServer_251 = RecieveCoin.FireServer;
+        local FireServer_252 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_126 = task.wait(0.01);
+        local FireServer_253 = RecieveCoin.FireServer;
+        local FireServer_254 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_127 = task.wait(0.01);
+        local FireServer_255 = RecieveCoin.FireServer;
+        local FireServer_256 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_128 = task.wait(0.01);
+        local FireServer_257 = RecieveCoin.FireServer;
+        local FireServer_258 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_129 = task.wait(0.01);
+        local FireServer_259 = RecieveCoin.FireServer;
+        local FireServer_260 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_130 = task.wait(0.01);
+        local FireServer_261 = RecieveCoin.FireServer;
+        local FireServer_262 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_131 = task.wait(0.01);
+        local FireServer_263 = RecieveCoin.FireServer;
+        local FireServer_264 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_132 = task.wait(0.01);
+        local FireServer_265 = RecieveCoin.FireServer;
+        local FireServer_266 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_133 = task.wait(0.01);
+        local FireServer_267 = RecieveCoin.FireServer;
+        local FireServer_268 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_134 = task.wait(0.01);
+        local FireServer_269 = RecieveCoin.FireServer;
+        local FireServer_270 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_135 = task.wait(0.01);
+        local FireServer_271 = RecieveCoin.FireServer;
+        local FireServer_272 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_136 = task.wait(0.01);
+        local FireServer_273 = RecieveCoin.FireServer;
+        local FireServer_274 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_137 = task.wait(0.01);
+        local FireServer_275 = RecieveCoin.FireServer;
+        local FireServer_276 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_138 = task.wait(0.01);
+        local FireServer_277 = RecieveCoin.FireServer;
+        local FireServer_278 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_139 = task.wait(0.01);
+        local FireServer_279 = RecieveCoin.FireServer;
+        local FireServer_280 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_140 = task.wait(0.01);
+        local FireServer_281 = RecieveCoin.FireServer;
+        local FireServer_282 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_141 = task.wait(0.01);
+        local FireServer_283 = RecieveCoin.FireServer;
+        local FireServer_284 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_142 = task.wait(0.01);
+        local FireServer_285 = RecieveCoin.FireServer;
+        local FireServer_286 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_143 = task.wait(0.01);
+        local FireServer_287 = RecieveCoin.FireServer;
+        local FireServer_288 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_144 = task.wait(0.01);
+        local FireServer_289 = RecieveCoin.FireServer;
+        local FireServer_290 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_145 = task.wait(0.01);
+        local FireServer_291 = RecieveCoin.FireServer;
+        local FireServer_292 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_146 = task.wait(0.01);
+        local FireServer_293 = RecieveCoin.FireServer;
+        local FireServer_294 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_147 = task.wait(0.01);
+        local FireServer_295 = RecieveCoin.FireServer;
+        local FireServer_296 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_148 = task.wait(0.01);
+        local FireServer_297 = RecieveCoin.FireServer;
+        local FireServer_298 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_149 = task.wait(0.01);
+        local FireServer_299 = RecieveCoin.FireServer;
+        local FireServer_300 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_150 = task.wait(0.01);
+        local FireServer_301 = RecieveCoin.FireServer;
+        local FireServer_302 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_151 = task.wait(0.01);
+        local FireServer_303 = RecieveCoin.FireServer;
+        local FireServer_304 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_152 = task.wait(0.01);
+        local FireServer_305 = RecieveCoin.FireServer;
+        local FireServer_306 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_153 = task.wait(0.01);
+        local FireServer_307 = RecieveCoin.FireServer;
+        local FireServer_308 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_154 = task.wait(0.01);
+        local FireServer_309 = RecieveCoin.FireServer;
+        local FireServer_310 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_155 = task.wait(0.01);
+        local FireServer_311 = RecieveCoin.FireServer;
+        local FireServer_312 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_156 = task.wait(0.01);
+        local FireServer_313 = RecieveCoin.FireServer;
+        local FireServer_314 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_157 = task.wait(0.01);
+        local FireServer_315 = RecieveCoin.FireServer;
+        local FireServer_316 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_158 = task.wait(0.01);
+        local FireServer_317 = RecieveCoin.FireServer;
+        local FireServer_318 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_159 = task.wait(0.01);
+        local FireServer_319 = RecieveCoin.FireServer;
+        local FireServer_320 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_160 = task.wait(0.01);
+        local FireServer_321 = RecieveCoin.FireServer;
+        local FireServer_322 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_161 = task.wait(0.01);
+        local FireServer_323 = RecieveCoin.FireServer;
+        local FireServer_324 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_162 = task.wait(0.01);
+        local FireServer_325 = RecieveCoin.FireServer;
+        local FireServer_326 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_163 = task.wait(0.01);
+        local FireServer_327 = RecieveCoin.FireServer;
+        local FireServer_328 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_164 = task.wait(0.01);
+        local FireServer_329 = RecieveCoin.FireServer;
+        local FireServer_330 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_165 = task.wait(0.01);
+        local FireServer_331 = RecieveCoin.FireServer;
+        local FireServer_332 = RecieveCoin:FireServer({
+            PassengerValues = PassengerValues,
+            Value = 300,
+            Main = true,
+            Password = 838875481,
+        });
+        local Waited_For_166 = task.wait(0.01);
+        local FireServer_333 = RecieveCoin.FireServer;
+        error("[internal]:659: too many operations")
+        error("[internal]:1691: [internal]:659: too many operations")
+    end);
+end);
+local var5 = getrawmetatable(game);
+local setreadonly = setreadonly;
+local _call6 = setreadonly(game, false);
+local _call6 = setreadonly(game, true);
+local TextButton_2 = Instance.new("TextButton");
+local UDim2_Value_7 = UDim2_New(0.9, 0, 0, 36);
+TextButton_2.Size = UDim2_Value_7;
+local Color3_Value_5 = Color3_FromRGB(60, 60, 70);
+TextButton_2.BackgroundColor3 = Color3_Value_5;
+TextButton_2.Text = "100x Exp : OFF";
+local GothamBold_3 = Enum_Font.GothamBold;
+TextButton_2.Font = GothamBold_3;
+TextButton_2.TextSize = 15;
+local Color3_Value_6 = Color3_New(1, 1, 1);
+TextButton_2.TextColor3 = Color3_Value_6;
+TextButton_2.TextScaled = true;
+TextButton_2.Parent = Frame_2;
+local UICorner_3 = Instance.new("UICorner");
+UICorner_3.Parent = TextButton_2;
+local UDim_Value_4 = UDim_New(0, 8);
+UICorner_3.CornerRadius = UDim_Value_4;
+local Connection_2;
+Connection_2 = TextButton_2.MouseButton1Click:Connect(function()
+    TextButton_2.Text = "100x Exp : ON";
+    local Color3_Value_14 = Color3_FromRGB(80, 200, 120);
+    TextButton_2.BackgroundColor3 = Color3.fromRGB(80, 200, 120);
+end);
+local TextBox = Instance.new("TextBox");
+local UDim2_Value_8 = UDim2_New(0.9, 0, 0, 32);
+TextBox.Size = UDim2_Value_8;
+local Color3_Value_7 = Color3_FromRGB(30, 30, 40);
+TextBox.BackgroundColor3 = Color3_Value_7;
+TextBox.Text = "55";
+local Gotham = Enum_Font.Gotham;
+TextBox.Font = Gotham;
+TextBox.TextSize = 15;
+local Color3_Value_8 = Color3_New(1, 1, 1);
+TextBox.TextColor3 = Color3_Value_8;
+TextBox.ClearTextOnFocus = false;
+TextBox.PlaceholderText = "Repeat Amount 1-1000";
+TextBox.TextScaled = true;
+TextBox.Parent = Frame_2;
+local UICorner_4 = Instance.new("UICorner");
+UICorner_4.Parent = TextBox;
+local UDim_Value_5 = UDim_New(0, 6);
+UICorner_4.CornerRadius = UDim_Value_5;
+local Connection_3;
+Connection_3 = TextBox.FocusLost:Connect(function() -- args: EnterPressed, InputThatCausedFocusLoss;
+    local Text = TextBox.Text;
+    local var15 = tonumber(Text, nil);
+    if var15 then -- ran, expr id 1, has an else.
+        local var16 = math.clamp(var15, 1, 1000);
+        local var17 = tostring(var16);
+        TextBox.Text = var17;
+    end
+end);
+local Frame_3 = Instance.new("Frame");
+local UDim2_Value_9 = UDim2_New(0.9, 0, 0, 36);
+Frame_3.Size = UDim2_Value_9;
+Frame_3.BackgroundTransparency = 1;
+Frame_3.Parent = Frame_2;
+local UIListLayout_2 = Instance.new("UIListLayout");
+local Enum_FillDirection = Enum.FillDirection;
+local Horizontal = Enum_FillDirection.Horizontal;
+UIListLayout_2.FillDirection = Horizontal;
+local Center_2 = Enum_HorizontalAlignment.Center;
+UIListLayout_2.HorizontalAlignment = Center_2;
+local Enum_SortOrder = Enum.SortOrder;
+local LayoutOrder = Enum_SortOrder.LayoutOrder;
+UIListLayout_2.SortOrder = LayoutOrder;
+local UDim_Value_6 = UDim_New(0, 6);
+UIListLayout_2.Padding = UDim_Value_6;
+UIListLayout_2.Parent = Frame_3;
+local CFrame_New = CFrame.new;
+local CFrame_Value = CFrame_New(-137.74, 19, -3010.95);
+local TextButton_3 = Instance.new("TextButton");
+local UDim2_Value_10 = UDim2_New(0.48, 0, 1, 0);
+TextButton_3.Size = UDim2_Value_10;
+local Color3_Value_9 = Color3_FromRGB(65, 70, 255);
+TextButton_3.BackgroundColor3 = Color3_Value_9;
+TextButton_3.Text = "Tp to Guiginto Terminal";
+local GothamBold_4 = Enum_Font.GothamBold;
+TextButton_3.Font = GothamBold_4;
+TextButton_3.TextSize = 15;
+local Color3_Value_10 = Color3_New(1, 1, 1);
+TextButton_3.TextColor3 = Color3_Value_10;
+TextButton_3.TextScaled = true;
+TextButton_3.Parent = Frame_3;
+local UICorner_5 = Instance.new("UICorner");
+UICorner_5.Parent = TextButton_3;
+local UDim_Value_7 = UDim_New(0, 8);
+UICorner_5.CornerRadius = UDim_Value_7;
+local Connection_4;
+Connection_4 = TextButton_3.MouseButton1Click:Connect(function()
+    local Jeepnies_2 = workspace:FindFirstChild("Jeepnies");
+    local Name_2 = LocalPlayer.Name;
+    local FindFirstChild = Jeepnies_2:FindFirstChild(Name_2);
+    local var18 = (Jeepnies_2 and FindFirstChild);
+    local Position = CFrame_Value.Position;
+    local ToEulerAnglesYXZ = CFrame_Value.ToEulerAnglesYXZ;
+    error(bad argument `self` to `CFrame.ToEulerAnglesYXZ`: error converting Lua table to userdata (expected userdata of type 'CFrame')
+stack traceback:
+	[C]: in ?
+	[internal]:1447: in ?
+	[internal]:1697: in ?
+	[internal]:3009
+	[string "iSLkRq"]:1: in ?
+	[C]
+	[internal]:906: in ?
+	[internal]:1023
+	[internal]:6597: in ?
+	[internal]:6604
+	[internal]:6612
+	[C]
+	[internal]:6962
+	[internal]:7028: in ?
+)
+end);
+local CFrame_Value_2 = CFrame_New(1056.62, 19, 3241.82);
+local TextButton_4 = Instance.new("TextButton");
+local UDim2_Value_11 = UDim2_New(0.48, 0, 1, 0);
+TextButton_4.Size = UDim2_Value_11;
+local Color3_Value_11 = Color3_FromRGB(65, 70, 255);
+TextButton_4.BackgroundColor3 = Color3_Value_11;
+TextButton_4.Text = "Tp to Guiginto Droppoint";
+local GothamBold_5 = Enum_Font.GothamBold;
+TextButton_4.Font = GothamBold_5;
+TextButton_4.TextSize = 15;
+local Color3_Value_12 = Color3_New(1, 1, 1);
+TextButton_4.TextColor3 = Color3_Value_12;
+TextButton_4.TextScaled = true;
+TextButton_4.Parent = Frame_3;
+local UICorner_6 = Instance.new("UICorner");
+UICorner_6.Parent = TextButton_4;
+local UDim_Value_8 = UDim_New(0, 8);
+UICorner_6.CornerRadius = UDim_Value_8;
+local Connection_5;
+Connection_5 = TextButton_4.MouseButton1Click:Connect(function()
+    local Jeepnies_3 = workspace:FindFirstChild("Jeepnies");
+    local Name_3 = LocalPlayer.Name;
+    local FindFirstChild_2 = Jeepnies_2:FindFirstChild(Name_3);
+    local var21 = (Jeepnies_3 and FindFirstChild_2);
+    local Position_2 = CFrame_Value_2.Position;
+    local ToEulerAnglesYXZ_2 = CFrame_Value_2.ToEulerAnglesYXZ;
+    error(bad argument `self` to `CFrame.ToEulerAnglesYXZ`: error converting Lua table to userdata (expected userdata of type 'CFrame')
+stack traceback:
+	[C]: in ?
+	[internal]:1447: in ?
+	[internal]:1697: in ?
+	[internal]:3009
+	[string "iSLkRq"]:1: in ?
+	[C]
+	[internal]:906: in ?
+	[internal]:1023
+	[internal]:6597: in ?
+	[internal]:6604
+	[internal]:6612
+	[C]
+	[internal]:6962
+	[internal]:7028: in ?
+)
+end);
